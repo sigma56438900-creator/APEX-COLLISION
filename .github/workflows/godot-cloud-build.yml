@@ -1,0 +1,68 @@
+name: Godot Cloud Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-cloud-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-check:
+    name: Import and validate Godot project
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      GODOT_VERSION: "4.8-stable"
+      GODOT_DIR: "${{ runner.temp }}/godot"
+
+    steps:
+      - name: Checkout APEX COLLISION
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8 and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GODOT_DIR" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$GODOT_DIR"
+          GODOT_BIN="$(find "$GODOT_DIR" -maxdepth 1 -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/export_templates.tpz" -d "$HOME/.local/share/godot/export_templates/4.8.stable"
+          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+
+      - name: Verify Godot installation
+        run: |
+          "$GODOT_BIN" --version
+          test -f project.godot
+
+      - name: Import project and check editor errors
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --editor --path "$GITHUB_WORKSPACE" --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+
+      - name: Run project startup check
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path "$GITHUB_WORKSPACE" --quit-after 3 2>&1 | tee "$RUNNER_TEMP/godot-startup.log"
+
+      - name: Upload Godot logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-build-logs
+          path: |
+            ${{ runner.temp }}/godot-import.log
+            ${{ runner.temp }}/godot-startup.log
+          if-no-files-found: ignore
+          retention-days: 7
