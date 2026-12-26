@@ -44,7 +44,16 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
+          # sdkmanager may close stdin after accepting all licenses; do not let
+          # the resulting SIGPIPE from yes fail the whole step.
+          set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          LICENSE_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          if [ "$LICENSE_STATUS" -ne 0 ]; then
+            echo "::error::Android SDK license acceptance failed (sdkmanager exit $LICENSE_STATUS)."
+            exit "$LICENSE_STATUS"
+          fi
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Download Godot 4.8 and export templates
@@ -80,16 +89,19 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/35.0.0"
 
       - name: Import project with Godot
+        id: import_project
         shell: bash
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --editor --path "$GITHUB_WORKSPACE" --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
 
       - name: Launch project with Godot
+        id: godot_launch
         shell: bash
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path "$GITHUB_WORKSPACE" --quit-after 5 2>&1 | tee "$RUNNER_TEMP/godot-startup.log"
+          echo "godot_started=true" >> "$GITHUB_OUTPUT"
 
       - name: Export Android debug APK with Godot
         shell: bash
@@ -108,6 +120,36 @@ jobs:
           path: ${{ runner.temp }}/apk/APEX-COLLISION-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Report Godot engine launch status
+        if: always()
+        shell: bash
+        env:
+          IMPORT_OUTCOME: ${{ steps.godot_launch.outcome }}
+          LAUNCH_OUTCOME: ${{ steps.godot_launch.outcome }}
+        run: |
+          {
+            echo "## Godot engine status"
+            if [ "$LAUNCH_OUTCOME" = "success" ]; then
+              echo "- **Godot engine: STARTED successfully.**"
+              echo "- Headless project startup completed."
+            elif [ "$LAUNCH_OUTCOME" = "failure" ]; then
+              echo "- **Godot engine: FAILED to start.**"
+              echo "- Inspect the `godot-startup.log` artifact for details."
+            else
+              echo "- **Godot engine: NOT STARTED.**"
+              echo "- An earlier step failed or was skipped before Godot launch."
+            fi
+            echo "- Import step: ${{ steps.import_project.outcome }}"
+            echo "- Launch step: ${{ steps.godot_launch.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$LAUNCH_OUTCOME" = "failure" ]; then
+            echo "::error title=Godot launch failed::The Godot engine did not complete project startup."
+          elif [ "$LAUNCH_OUTCOME" != "success" ]; then
+            echo "::warning title=Godot not started::A previous build step stopped the workflow before Godot launch."
+          else
+            echo "::notice title=Godot started::Godot completed the headless project startup check."
+          fi
 
       - name: Upload Godot build logs
         if: always()
