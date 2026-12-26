@@ -23,8 +23,6 @@ jobs:
     timeout-minutes: 40
     env:
       GODOT_VERSION: "4.8"
-      GODOT_DIR: ${{ runner.temp }}/godot
-      GODOT_TEMPLATES_DIR: ${{ runner.temp }}/godot-templates
       GODOT_SILENCE_ROOT_WARNING: "1"
 
     steps:
@@ -50,6 +48,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          GODOT_DIR="$RUNNER_TEMP/godot"
+          GODOT_TEMPLATES_DIR="$RUNNER_TEMP/godot-templates"
           mkdir -p "$GODOT_DIR" "$GODOT_TEMPLATES_DIR"
           curl --fail --location --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" --output "$RUNNER_TEMP/godot.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$GODOT_DIR"
