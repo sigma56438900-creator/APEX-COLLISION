@@ -1,12 +1,12 @@
 ; Engine configuration file.
-; APEX COLLISION - Godot 4.x mobile project foundation.
+; APEX COLLISION - Godot 4.8 mobile project foundation.
 
 config_version=5
 
 [application]
 
 config/name="APEX COLLISION"
-config/description="Realistic mobile racing with dynamic vehicle damage."
+config/description="Mobile 3D racing focused on vehicle handling and dynamic damage."
 run/main_scene="res://scenes/main/main.tscn"
 
 [autoload]
@@ -20,11 +20,23 @@ window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/handheld/orientation=1
+window/handheld/orientation=0
 
 [physics]
 
 3d/default_gravity=9.8
+3d/physics_engine="GodotPhysics3D"
+common/physics_ticks_per_second=60
+3d/default_linear_damp=0.1
+3d/default_angular_damp=0.1
+
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Vehicles"
+3d_physics/layer_3="DetachableParts"
+3d_physics/layer_4="Triggers"
+3d_physics/layer_5="Debris"
 
 [rendering]
 

@@ -1,26 +1,30 @@
-# Godot generated data
+# Godot 4 generated/imported cache (never commit)
 .godot/
 
-# Local editor/export configuration (may contain machine-specific paths or secrets)
-export.cfg
-.editorconfig.local
-
-# Export presets are intentionally version-controlled; do not put signing passwords in them.
-# Store release signing credentials in GitHub Actions Secrets.
-
-# IDEs
-.vscode/
-.idea/
-
-# Operating system files
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Temporary and log files
+# Exported builds and temporary output
+/build/
+/dist/
+/exported/
+/*.apk
+/*.aab
+/*.ipa
 *.tmp
 *.log
 
-# Local build outputs
-/build/
-/dist/
+# Local editor/export configuration
+export.cfg
+.editorconfig.local
+
+# Signing material and private keys
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.provisionprofile
+
+# IDEs and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
