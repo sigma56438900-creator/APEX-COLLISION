@@ -1,6 +1,10 @@
 name: Godot Cloud Build
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,34 +21,38 @@ jobs:
     timeout-minutes: 20
 
     env:
-      GODOT_VERSION: "4.8-stable"
       GODOT_DIR: "${{ runner.temp }}/godot"
+      GODOT_TEMPLATES: "${{ runner.temp }}/godot-templates"
 
     steps:
       - name: Checkout APEX COLLISION
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.8 and export templates
+      - name: Install Godot 4.8 and matching export templates
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$GODOT_DIR" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$GODOT_DIR" "$GODOT_TEMPLATES"
           curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$GODOT_DIR"
           GODOT_BIN="$(find "$GODOT_DIR" -maxdepth 1 -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
           test -n "$GODOT_BIN"
           chmod +x "$GODOT_BIN"
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
           curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/export_templates.tpz"
-          unzip -q "$RUNNER_TEMP/export_templates.tpz" -d "$HOME/.local/share/godot/export_templates/4.8.stable"
-          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+          unzip -q "$RUNNER_TEMP/export_templates.tpz" -d "$GODOT_TEMPLATES"
+          TEMPLATE_DIR="$(find "$GODOT_TEMPLATES" -type f -name version.txt -print -quit | xargs -r dirname)"
+          test -n "$TEMPLATE_DIR"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
 
       - name: Verify Godot installation
         run: |
           "$GODOT_BIN" --version
           test -f project.godot
 
-      - name: Import project and check editor errors
+      - name: Import project
         shell: bash
         run: |
           set -o pipefail
