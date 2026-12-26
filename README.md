@@ -36,3 +36,10 @@ Target: 60 FPS on representative mid-range phones. Performance claims will be va
 ## Current status
 
 Milestone 1 foundation is being established.
+
+
+## GitHub integration
+
+The repository includes a GitHub Actions workflow at `.github/workflows/godot-cloud-build.yml`. It is configured to validate the Godot project and export an Android debug APK on pushes to `main`, pull requests, or manual dispatch. The Android export preset is stored in `export_presets.cfg`.
+
+See [GitHub + Godot workflow](docs/GITHUB_GODOT_SETUP.md) for APK artifact retrieval, editor-side Git plugin setup, and the distinction between temporary CI runners and a persistent graphical cloud editor.
